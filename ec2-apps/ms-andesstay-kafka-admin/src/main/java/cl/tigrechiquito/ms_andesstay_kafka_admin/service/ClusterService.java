@@ -1,9 +1,12 @@
 package cl.tigrechiquito.ms_andesstay_kafka_admin.service;
 
 import static cl.tigrechiquito.ms_andesstay_kafka_admin.service.KafkaCalls.await;
+import static cl.tigrechiquito.ms_andesstay_kafka_admin.service.KafkaCalls.hasLeader;
+import static cl.tigrechiquito.ms_andesstay_kafka_admin.service.KafkaCalls.logEnds;
 
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -15,7 +18,7 @@ import org.apache.kafka.clients.admin.DescribeClusterResult;
 import org.apache.kafka.clients.admin.ListGroupsOptions;
 import org.apache.kafka.clients.admin.TopicDescription;
 import org.apache.kafka.common.Node;
-import org.apache.kafka.common.TopicPartitionInfo;
+import org.apache.kafka.common.TopicPartition;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -40,14 +43,21 @@ public class ClusterService {
         Set<String> topics = await(admin.listTopics().names(), "Los tópicos");   // sin los internos
         Collection<TopicDescription> descriptions = topics.isEmpty() ? List.of()
                 : await(admin.describeTopics(topics).allTopicNames(), "Los tópicos").values();
-        List<TopicPartitionInfo> partitions = descriptions.stream().flatMap(t -> t.partitions().stream()).toList();
-        Map<Integer, Long> leaders = count(partitions.stream().filter(p -> p.leader() != null).map(p -> p.leader().id()).toList());
-        Map<Integer, Long> replicas = count(partitions.stream().flatMap(p -> p.replicas().stream()).map(Node::id).toList());
+        // Partición -> broker líder, solo las que tienen líder
+        Map<TopicPartition, Integer> leaderOf = new HashMap<>();
+        descriptions.forEach(t -> t.partitions().stream().filter(p -> hasLeader(p.leader()))
+                .forEach(p -> leaderOf.put(new TopicPartition(t.name(), p.partition()), p.leader().id())));
+        Map<Integer, Long> leaders = count(List.copyOf(leaderOf.values()));
+        Map<Integer, Long> replicas = count(descriptions.stream().flatMap(t -> t.partitions().stream())
+                .flatMap(p -> p.replicas().stream()).map(Node::id).toList());
+        Map<Integer, Long> messages = new HashMap<>();
+        logEnds(admin, leaderOf.keySet()).forEach((tp, end) -> messages.merge(leaderOf.get(tp), end, Long::sum));
 
         List<Broker> brokers = await(cluster.nodes(), "El clúster").stream()
                 .sorted(Comparator.comparingInt(Node::id))
                 .map(n -> new Broker(n.id(), n.host(), n.port(), controller != null && controller.id() == n.id(),
-                        leaders.getOrDefault(n.id(), 0L).intValue(), replicas.getOrDefault(n.id(), 0L).intValue()))
+                        leaders.getOrDefault(n.id(), 0L).intValue(), replicas.getOrDefault(n.id(), 0L).intValue(),
+                        messages.getOrDefault(n.id(), 0L)))
                 .toList();
         int groups = await(admin.listGroups(ListGroupsOptions.forConsumerGroups()).all(), "Los grupos").size();
         return new Cluster(await(cluster.clusterId(), "El clúster"), brokers, topics.size(), groups, uiUrl);

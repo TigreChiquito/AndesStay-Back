@@ -1,6 +1,15 @@
 package cl.tigrechiquito.ms_andesstay_kafka_admin.service;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
+import java.util.stream.Collectors;
+
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.ListOffsetsResult.ListOffsetsResultInfo;
+import org.apache.kafka.clients.admin.OffsetSpec;
+import org.apache.kafka.common.Node;
+import org.apache.kafka.common.TopicPartition;
 
 import org.apache.kafka.common.KafkaFuture;
 import org.apache.kafka.common.errors.ApiException;
@@ -33,6 +42,22 @@ final class KafkaCalls {
         } catch (ExecutionException e) {
             throw translate(e.getCause(), what);
         }
+    }
+
+    /** Partición con líder (sin líder, listOffsets falla y no hay a quién preguntarle). */
+    static boolean hasLeader(Node leader) {
+        return leader != null && !leader.isEmpty();
+    }
+
+    /** Fin del log (offset siguiente al último mensaje escrito) de cada partición. */
+    static Map<TopicPartition, Long> logEnds(Admin admin, Collection<TopicPartition> partitions) {
+        if (partitions.isEmpty()) {
+            return Map.of();
+        }
+        Map<TopicPartition, OffsetSpec> request = partitions.stream()
+                .collect(Collectors.toMap(tp -> tp, tp -> OffsetSpec.latest()));
+        return await(admin.listOffsets(request).all(), "Los offsets").entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> ((ListOffsetsResultInfo) e.getValue()).offset()));
     }
 
     static RuntimeException translate(Throwable cause, String what) {

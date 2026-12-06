@@ -8,8 +8,12 @@ public final class KafkaViews {
     private KafkaViews() {
     }
 
-    /** leaders/replicas = cuántas particiones lidera y cuántas réplicas guarda (carga del broker). */
-    public record Broker(int id, String host, int port, boolean controller, int leaders, int replicas) {
+    /**
+     * Carga del broker: leaders/replicas = cuántas particiones lidera y cuántas réplicas guarda;
+     * messages = mensajes escritos en las particiones que lidera (suma del fin del log).
+     */
+    public record Broker(int id, String host, int port, boolean controller, int leaders, int replicas,
+                         long messages) {
     }
 
     /** managementUrl = Kafka UI para el botón del front (IP pública de ec2-kafka). */
@@ -21,7 +25,9 @@ public final class KafkaViews {
                                boolean internal, boolean protectedTopic) {
     }
 
-    public record PartitionInfo(int partition, Integer leader, List<Integer> replicas, List<Integer> isr) {
+    /** messages = fin del log (mensajes escritos en la partición); null si no tiene líder. */
+    public record PartitionInfo(int partition, Integer leader, List<Integer> replicas, List<Integer> isr,
+                                Long messages) {
     }
 
     /** isDefault = el valor viene del broker, no hay override en el tópico. */

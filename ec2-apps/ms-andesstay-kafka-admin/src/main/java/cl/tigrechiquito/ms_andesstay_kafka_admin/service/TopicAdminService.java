@@ -1,6 +1,8 @@
 package cl.tigrechiquito.ms_andesstay_kafka_admin.service;
 
 import static cl.tigrechiquito.ms_andesstay_kafka_admin.service.KafkaCalls.await;
+import static cl.tigrechiquito.ms_andesstay_kafka_admin.service.KafkaCalls.hasLeader;
+import static cl.tigrechiquito.ms_andesstay_kafka_admin.service.KafkaCalls.logEnds;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -18,6 +20,7 @@ import org.apache.kafka.clients.admin.NewPartitions;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.admin.TopicDescription;
 import org.apache.kafka.common.Node;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.config.ConfigResource;
 import org.apache.kafka.common.config.TopicConfig;
 import org.slf4j.Logger;
@@ -79,10 +82,15 @@ public class TopicAdminService {
         ConfigResource resource = new ConfigResource(ConfigResource.Type.TOPIC, name);
         Config config = await(admin.describeConfigs(List.of(resource)).all(), topic(name)).get(resource);
 
+        Map<TopicPartition, Long> logEnds = logEnds(admin, t.partitions().stream()
+                .filter(p -> hasLeader(p.leader()))
+                .map(p -> new TopicPartition(name, p.partition()))
+                .toList());
         List<PartitionInfo> partitions = t.partitions().stream()
                 .map(p -> new PartitionInfo(p.partition(),
-                        p.leader() == null || p.leader().isEmpty() ? null : p.leader().id(),
-                        ids(p.replicas()), ids(p.isr())))
+                        hasLeader(p.leader()) ? p.leader().id() : null,
+                        ids(p.replicas()), ids(p.isr()),
+                        logEnds.get(new TopicPartition(name, p.partition()))))
                 .toList();
         List<ConfigValue> configs = EDITABLE_CONFIGS.stream()
                 .map(config::get)

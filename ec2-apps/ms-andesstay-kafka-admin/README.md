@@ -22,9 +22,9 @@ Base: `/api/kafka`. Los errores usan `ProblemDetail`: **400** si la petición es
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/cluster` | ID del clúster, brokers (marca el controlador, y cuántas particiones lidera y réplicas guarda cada uno), nº de tópicos y de grupos, y la URL de Kafka UI (`managementUrl`) |
+| GET | `/cluster` | ID del clúster, brokers (marca el controlador, y cuántas particiones lidera, cuántas réplicas guarda y cuántos mensajes tienen las particiones que lidera), nº de tópicos y de grupos, y la URL de Kafka UI (`managementUrl`) |
 | GET | `/topics` | Tópicos con particiones, réplicas y si están protegidos |
-| GET | `/topics/{name}` | Particiones (líder, réplicas, ISR) y configuración editable (`isDefault` = viene del broker) |
+| GET | `/topics/{name}` | Particiones (líder, réplicas, ISR y mensajes escritos) y configuración editable (`isDefault` = viene del broker) |
 | POST | `/topics` | Crea un tópico. 201 |
 | PUT | `/topics/{name}/configs` | Cambia la configuración. Un valor vacío quita el override y vuelve al default |
 | POST | `/topics/{name}/partitions` | Aumenta las particiones (Kafka no permite bajarlas) |
