@@ -38,4 +38,9 @@ public final class KafkaRequests {
     /** datetime solo se usa con DATETIME (ISO-8601, ej. 2026-11-21T12:00:00Z). */
     public record ResetOffsets(@NotBlank String topic, @NotNull ResetTo to, Instant datetime) {
     }
+
+    /** Igual que kafka-producer-perf-test: N mensajes de recordSize bytes, sin clave. */
+    public record LoadTest(@NotNull @Min(1) @Max(100_000) Integer records,
+                           @NotNull @Min(1) @Max(10_240) Integer recordSize) {
+    }
 }

@@ -1,5 +1,6 @@
 package cl.tigrechiquito.ms_andesstay_kafka_admin.dto;
 
+import java.time.Instant;
 import java.util.List;
 
 /** Respuestas del administrador (solo lectura). */
@@ -53,5 +54,10 @@ public final class KafkaViews {
     }
 
     public record ResetResult(String groupId, String topic, List<PartitionLag> newOffsets) {
+    }
+
+    /** Estado de la última prueba de carga (running=false y topic=null si nunca se lanzó). */
+    public record LoadTestStatus(boolean running, String topic, int total, long sent, long failed,
+                                 Instant startedAt, Instant finishedAt, String error) {
     }
 }

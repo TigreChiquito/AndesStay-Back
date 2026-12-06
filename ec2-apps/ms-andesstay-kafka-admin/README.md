@@ -32,6 +32,8 @@ Base: `/api/kafka`. Los errores usan `ProblemDetail`: **400** si la petición es
 | GET | `/groups` | Consumer groups con estado, nº de miembros y lag total |
 | GET | `/groups/{groupId}` | Miembros con sus particiones asignadas, y offset confirmado, fin del log y lag por partición |
 | POST | `/groups/{groupId}/reset-offsets` | Mueve los offsets del grupo en un tópico (replay). El grupo debe estar **sin consumidores** |
+| POST | `/topics/{name}/load-test` | Prueba de carga, como `kafka-producer-perf-test`: `{ "records": 50000, "recordSize": 100 }` (máx. 100.000 mensajes de 10 KB). Corre en segundo plano y responde 202. Una a la vez (409); no se permite en tópicos internos (400) |
+| GET | `/load-test` | Avance de la última prueba de carga: enviados, fallidos, inicio, fin y error |
 
 Ejemplos de cuerpos:
 

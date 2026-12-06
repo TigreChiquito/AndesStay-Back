@@ -15,16 +15,19 @@ import org.springframework.web.bind.annotation.RestController;
 
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaRequests.AddPartitions;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaRequests.CreateTopic;
+import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaRequests.LoadTest;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaRequests.ResetOffsets;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaRequests.UpdateConfigs;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaViews.Cluster;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaViews.GroupDetail;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaViews.GroupSummary;
+import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaViews.LoadTestStatus;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaViews.ResetResult;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaViews.TopicDetail;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaViews.TopicSummary;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.service.ClusterService;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.service.ConsumerGroupService;
+import cl.tigrechiquito.ms_andesstay_kafka_admin.service.LoadTestService;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.service.TopicAdminService;
 import jakarta.validation.Valid;
 
@@ -36,11 +39,14 @@ public class KafkaAdminController {
     private final ClusterService cluster;
     private final TopicAdminService topics;
     private final ConsumerGroupService groups;
+    private final LoadTestService loadTest;
 
-    public KafkaAdminController(ClusterService cluster, TopicAdminService topics, ConsumerGroupService groups) {
+    public KafkaAdminController(ClusterService cluster, TopicAdminService topics, ConsumerGroupService groups,
+                                LoadTestService loadTest) {
         this.cluster = cluster;
         this.topics = topics;
         this.groups = groups;
+        this.loadTest = loadTest;
     }
 
     @GetMapping("/cluster")
@@ -93,5 +99,17 @@ public class KafkaAdminController {
     @PostMapping("/groups/{groupId}/reset-offsets")
     public ResetResult resetOffsets(@PathVariable String groupId, @Valid @RequestBody ResetOffsets req) {
         return groups.resetOffsets(groupId, req);
+    }
+
+    /** Lanza una prueba de carga en segundo plano (202); el avance se consulta en GET /load-test. */
+    @PostMapping("/topics/{name}/load-test")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public LoadTestStatus startLoadTest(@PathVariable String name, @Valid @RequestBody LoadTest req) {
+        return loadTest.start(name, req);
+    }
+
+    @GetMapping("/load-test")
+    public LoadTestStatus loadTestStatus() {
+        return loadTest.status();
     }
 }

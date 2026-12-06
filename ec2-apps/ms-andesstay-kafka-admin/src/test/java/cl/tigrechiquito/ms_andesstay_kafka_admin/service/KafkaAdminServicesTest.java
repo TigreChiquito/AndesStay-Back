@@ -22,6 +22,7 @@ import cl.tigrechiquito.ms_andesstay_kafka_admin.domain.KafkaUnavailableExceptio
 import cl.tigrechiquito.ms_andesstay_kafka_admin.domain.ResourceConflictException;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.domain.ResourceNotFoundException;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaRequests.CreateTopic;
+import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaRequests.LoadTest;
 import cl.tigrechiquito.ms_andesstay_kafka_admin.dto.KafkaViews.PartitionLag;
 
 class KafkaAdminServicesTest {
@@ -37,6 +38,16 @@ class KafkaAdminServicesTest {
                 .isInstanceOf(ResourceConflictException.class);
         assertThatThrownBy(() -> topics.create(new CreateTopic("units.copia", 1, 1, null)))
                 .isInstanceOf(ResourceConflictException.class);
+        verifyNoInteractions(admin);
+    }
+
+    @Test
+    void laPruebaDeCargaNoTocaTopicosInternosYEmpiezaSinEstado() {
+        LoadTestService loadTest = new LoadTestService(admin, "localhost:9092");
+        assertThat(loadTest.status().running()).isFalse();
+        assertThat(loadTest.status().topic()).isNull();
+        assertThatThrownBy(() -> loadTest.start("__consumer_offsets", new LoadTest(10, 100)))
+                .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(admin);
     }
 
