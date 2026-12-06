@@ -8,10 +8,13 @@ public final class KafkaViews {
     private KafkaViews() {
     }
 
-    public record Broker(int id, String host, int port, boolean controller) {
+    /** leaders/replicas = cuántas particiones lidera y cuántas réplicas guarda (carga del broker). */
+    public record Broker(int id, String host, int port, boolean controller, int leaders, int replicas) {
     }
 
-    public record Cluster(String clusterId, List<Broker> brokers, int topics, int consumerGroups) {
+    /** managementUrl = Kafka UI para el botón del front (IP pública de ec2-kafka). */
+    public record Cluster(String clusterId, List<Broker> brokers, int topics, int consumerGroups,
+                          String managementUrl) {
     }
 
     public record TopicSummary(String name, int partitions, int replicationFactor,

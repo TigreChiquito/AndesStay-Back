@@ -124,6 +124,7 @@ services:
     restart: unless-stopped
     environment:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP}
+      KAFKA_UI_PUBLIC_URL: ${KAFKA_UI_PUBLIC_URL:-http://localhost:8090}   # botón "Abrir Kafka UI" del front
 
   bff:
     build: ./ms-andesstay-bff

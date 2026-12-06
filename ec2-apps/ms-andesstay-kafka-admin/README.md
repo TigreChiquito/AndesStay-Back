@@ -22,7 +22,7 @@ Base: `/api/kafka`. Los errores usan `ProblemDetail`: **400** si la petición es
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/cluster` | ID del clúster, brokers (marca el controlador), nº de tópicos y de grupos |
+| GET | `/cluster` | ID del clúster, brokers (marca el controlador, y cuántas particiones lidera y réplicas guarda cada uno), nº de tópicos y de grupos, y la URL de Kafka UI (`managementUrl`) |
 | GET | `/topics` | Tópicos con particiones, réplicas y si están protegidos |
 | GET | `/topics/{name}` | Particiones (líder, réplicas, ISR) y configuración editable (`isDefault` = viene del broker) |
 | POST | `/topics` | Crea un tópico. 201 |
@@ -66,6 +66,7 @@ docker compose start report
 |---|---|---|
 | `spring.kafka.bootstrap-servers` | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` |
 | `kafka-admin.protected-prefixes` | — | `reservations.,units.,_` |
+| `kafka-admin.ui-url` | `KAFKA_UI_PUBLIC_URL` | `http://localhost:8090` (en AWS: IP pública de ec2-kafka, puerto 8090) |
 
 Los timeouts del cliente son cortos (`request.timeout.ms` 5 s y `default.api.timeout.ms` 10 s). Así, si Kafka no responde, la API devuelve 503 antes de que el API Gateway corte a los 30 s.
 
